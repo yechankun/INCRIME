@@ -35,22 +35,11 @@ namespace Project {
         private GameObject YunHand;
 
         [SerializeField]
-        private GameObject MaPanel;
-        [SerializeField]
-        private GameObject KimPanel;
-        [SerializeField]
-        private GameObject ChunPanel;
-        [SerializeField]
-        private GameObject JangPanel;
-        [SerializeField]
-        private GameObject ChoiPanel;
-        [SerializeField]
-        private GameObject YunPanel;
-
-        [SerializeField]
         private Text VoteText;
         [SerializeField]
         private Button VoteBtn;
+        [SerializeField]
+        private Text timer;
 
         private AudioSource musicPlayer;
         public AudioClip handcuffsMusic;
@@ -60,7 +49,7 @@ namespace Project {
 
         private string[] same; // 동표일 때, 누가 있는지
 
-        public void nameSet(string name){
+        public void nameSet(string name){ 
             this.name = name;
         }
 
@@ -139,6 +128,20 @@ namespace Project {
             VoteText.text = "다른 플레이어를 기다려 주세요";
             VoteBtn.interactable = false;
             Application.ExternalCall("socket.emit", "first_vote", data);
+        }
+
+        // 투표 시간
+        public void VoteTimer(string data)
+        {
+            var pack = data.Split(Delimiter);
+            // Debug.Log(pack[1] + " : " + pack[2]);
+
+            Client.minute = pack[1];
+            Client.second = pack[2];
+
+            var timetxt = "";
+            timetxt = pack[1] + ":" + pack[2];
+            timer.text = timetxt;
         }
 
         public void MoveResultStory()
@@ -336,49 +339,6 @@ namespace Project {
             // 15초 뒤에 스토리 결과 출력
             // Invoke("MoveResultStory", 15);
 
-        }
-
-        public void PanelHide()
-        {
-            MaPanel.SetActive(false);
-            KimPanel.SetActive(false);
-            ChunPanel.SetActive(false);
-            JangPanel.SetActive(false);
-            ChoiPanel.SetActive(false);
-            YunPanel.SetActive(false);
-        }
-
-        public void SecondVote(string data)
-        {
-            Debug.Log("두번째 투표" + data);
-            PanelHide();
-            var again = data.Split(Delimiter);
-            for(int i = 0; i<again.Length; i++)
-            {
-                if(again[i] == "마이사")
-                {
-                    MaPanel.SetActive(true);
-                }else if(again[i] == "김비서")
-                {
-                    KimPanel.SetActive(true);
-                }
-                else if (again[i] == "천보안")
-                {
-                    ChunPanel.SetActive(true);
-                }
-                else if (again[i] == "장대행")
-                {
-                    JangPanel.SetActive(true);
-                }
-                else if (again[i] == "최과장")
-                {
-                    ChoiPanel.SetActive(true);
-                }
-                else if (again[i] == "윤사원")
-                {
-                    YunPanel.SetActive(true);
-                }
-            }
         }
     }
 }
