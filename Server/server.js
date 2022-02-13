@@ -18,6 +18,9 @@ app.use(
 app.use("/public/Build", express.static(__dirname + "/public/Build"));
 app.use(express.static(__dirname + "/public"));
 
+// 게임 로비별 변수
+var games = {};
+
 // 사용하는 변수들
 var clients = []; // to storage clients
 var clientLookup = {}; // clients search engine
@@ -26,7 +29,9 @@ var sockets = {}; //// to storage sockets
 // 게임단계 변수
 var gamephase = 0;
 // 나중에 복합적으로 관리하게 되면 phase를 리스트로 변경해야할듯.
-// gamephase == 2 : 역할 대기화면
+// gamephase == 1 : 게임시작 전 로비
+// gamephase == 1 : 게임 방법 숙지 화면 - WaitScene
+// gamephase == 2 : 역할 대기화면 - RoleScene
 // gamephase == 3 : 자기소개시간
 // gamephase == 4 : 탐색
 // gamephase == 5 : 1차 회의
@@ -130,7 +135,7 @@ io.on("connection", function (socket) {
 					currentUser.name,
 					clients.length
 				);
-				// Client.js 의 JOIN_SUCCESS 로 가셈
+				// lobby.js 의 roomSocketEvent
 				lobbyFunc.roomSocketEvent(socket, currentUser, connection);
 			}
 		});
@@ -547,6 +552,43 @@ io.on("connection", function (socket) {
 			});
 		}
 	});
+
+	// 대기실 내에서 게임 시작 버튼 누르기
+	socket.on("READY_CRIMESCENE", function ( _roomNumber ) {
+		console.log("[system] 플레이어가 크라임씬을 준비했습니다.");
+		games[_roomNumber].ReadyUser += 1;
+		refreshreadyUser(_roomNumber);
+	});
+	// 준비 취소 함수
+	socket.on("NOT_READY_CRIMESCENE", function ( _roomNumber ) {
+		console.log("[system] 플레이어가 크라임씬을 준비를 취소 했습니다.");
+		games[_roomNumber].ReadyUser -= 1;
+		refreshreadyUser(_roomNumber);
+	});
+	// 준비된 인원 업데이트
+	socket.on("REFRESH_READY_USER", function ( _roomNumber ) {
+		console.log("[system] 준비 된 인원 업데이트  ( 방 번호 : "+  _roomNumber + " ) " );
+		refreshreadyUser(_roomNumber);
+	});
+	// games에 저장된 룸 삭제하기
+	socket.on("DELETE_GAME_ROOM_IN_SERVER", function ( _roomNumber ) {
+		delete games[_roomNumber];
+		console.log("[system] 대기실을 삭제했습니다.(games) 현재 진행 중인 games : " +  Object.keys(games).length );
+	});
+	// 대기실에서 크라임씬 시작하기
+	socket.on("PLAY_CRIMESCENE", function ( _roomNumber ) {
+		games[_roomNumber].GamePhase = 1;
+		games[_roomNumber].ReadyUser = 0;
+		io.sockets.in( games[_roomNumber].SocketRoomName ).emit("ON_PLAY_CRIMESCENE");
+	});
+
+	
+
+
+
+
+
+
 }); //END_IO.ON
 
 var proof = require("./share_server");
@@ -601,4 +643,20 @@ function Timeset(minutes, phase) {
 	}, 1000);
 
 	// 역할 배치 완료.
+}
+
+function refreshreadyUser(_roomNumber) {
+
+	if ( games[_roomNumber] == null ){
+		// 생성된 방이 없는 경우 games에 방을 생성해서 넣기.
+		console.log("[system] 새로 생성한 방입니다. " );
+		games[_roomNumber] = {
+			SocketRoomName : "room" + _roomNumber,
+			GamePhase : 0,
+			ReadyUser : 0,
+		}
+	}
+	// 생성된 방이 있으면 준비된 인원 변수를 리턴한다.
+	io.sockets.in( games[_roomNumber].SocketRoomName ).emit("REFRESH_READY_USER_SUCCESS", games[_roomNumber].ReadyUser );
+	
 }
